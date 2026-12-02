@@ -1,6 +1,6 @@
 
 import streamlit as st
-
+from modules.portrait import create_portrait_description, create_ai_prompt
 
 def show_questionnaire():
 
@@ -351,7 +351,22 @@ def show_questionnaire():
         }
 
         st.session_state["portrait_data"] = portrait_data
+        description = create_portrait_description(portrait_data)
+        ai_prompt = create_ai_prompt(portrait_data)
 
+        st.subheader("Структурированное описание внешности")
+        st.text_area(
+            "Описание для дальнейшей работы",
+            value=description,
+            height=300
+        )
+
+        with st.expander("Посмотреть задание для ИИ"):
+            st.text_area(
+                "Промпт для генерации портрета",
+                value=ai_prompt,
+                height=350
+            )
         st.success("Описание сформировано!")
 
         st.subheader("Результат опроса")
