@@ -1,5 +1,6 @@
 
 import streamlit as st
+
 from modules.portrait import create_portrait_description, create_ai_prompt
 
 def show_questionnaire():
@@ -351,6 +352,7 @@ def show_questionnaire():
         }
 
         st.session_state["portrait_data"] = portrait_data
+        
         description = create_portrait_description(portrait_data)
         ai_prompt = create_ai_prompt(portrait_data)
 
