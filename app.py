@@ -8,6 +8,13 @@ st.set_page_config(
     layout="wide"
 )
 
+hf_token = st.secrets.get("HF_TOKEN", "")
+
+if hf_token:
+    st.sidebar.success("Hugging Face: токен подключён")
+else:
+    st.sidebar.error("Hugging Face: токен не найден")
+    
 # Проверяем, открыт ли опрос
 if st.session_state.get("page") == "questionnaire":
     if st.button("← Вернуться на главную"):
