@@ -1,6 +1,6 @@
 
-from gradio_client import Client, handle_file
 import streamlit as st
+from gradio_client import Client
 
 
 SPACE_ID = "black-forest-labs/FLUX.2-klein-9B"
@@ -8,8 +8,7 @@ SPACE_ID = "black-forest-labs/FLUX.2-klein-9B"
 
 def generate_portrait(prompt):
     """
-    Отправляет описание внешности в FLUX.2 Klein 9B.
-    Возвращает изображение и seed.
+    Генерация ориентирующего портрета через FLUX.2 Klein 9B.
     """
 
     try:
@@ -29,16 +28,16 @@ def generate_portrait(prompt):
             width=768,
             height=1024,
             num_inference_steps=4,
-            guidance_scale=1.0,
+            guidance_scale=1,
             prompt_upsampling=False,
-            api_name="/infer"
+            api_name="/generate"
         )
 
-        image_path, seed = result
+        image_result, seed = result
 
-        return image_path, seed
+        return image_result, seed
 
     except Exception as error:
         raise RuntimeError(
-            f"Не удалось создать портрет: {error}"
+            f"Ошибка генерации портрета: {error}"
         )
