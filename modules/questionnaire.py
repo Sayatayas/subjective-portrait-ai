@@ -12,13 +12,15 @@ from modules.generator import generate_portrait
 def show_questionnaire():
 
     st.title("Опрос очевидца")
+
     st.caption(
         "Сбор сведений для подготовки субъективного портрета"
     )
 
     st.info(
-        "Указывайте только те признаки, которые очевидец действительно "
-        "запомнил. Если признак неизвестен, выберите «Не запомнил»."
+        "Указывайте только те признаки, которые очевидец "
+        "действительно запомнил. Если признак неизвестен, "
+        "выберите «Не запомнил»."
     )
 
     # 1. Общие сведения
@@ -438,8 +440,6 @@ def show_questionnaire():
 
         st.divider()
 
-        st.success("Проверка: приложение дошло до блока генерации")
-
         # Генерация изображения
 
         st.subheader("Генерация субъективного портрета")
@@ -480,21 +480,25 @@ def show_questionnaire():
 
             image_result = st.session_state["generated_image"]
 
-if isinstance(image_result, dict):
-    image_source = (
-        image_result.get("path")
-        or image_result.get("url")
-    )
+            if isinstance(image_result, dict):
 
-elif isinstance(image_result, str):
-    image_source = image_result
+                image_source = (
+                    image_result.get("path")
+                    or image_result.get("url")
+                )
 
-else:
-    image_source = None
-    st.error(
-        f"Неизвестный формат изображения: "
-        f"{type(image_result).__name__}"
-    )
+            elif isinstance(image_result, str):
+
+                image_source = image_result
+
+            else:
+
+                image_source = None
+
+                st.error(
+                    f"Неизвестный формат изображения: "
+                    f"{type(image_result).__name__}"
+                )
 
             if image_source:
 
