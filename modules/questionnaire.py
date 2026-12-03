@@ -1,19 +1,27 @@
 
 import streamlit as st
 
-from modules.portrait import create_portrait_description, create_ai_prompt
+from modules.portrait import (
+    create_portrait_description,
+    create_ai_prompt
+)
 
 from modules.generator import generate_portrait
+
 
 def show_questionnaire():
 
     st.title("Опрос очевидца")
-    st.caption("Сбор сведений для подготовки субъективного портрета")
+    st.caption(
+        "Сбор сведений для подготовки субъективного портрета"
+    )
 
     st.info(
         "Указывайте только те признаки, которые очевидец действительно "
         "запомнил. Если признак неизвестен, выберите «Не запомнил»."
     )
+
+    # 1. Общие сведения
 
     st.header("1. Общие сведения")
 
@@ -59,6 +67,8 @@ def show_questionnaire():
             "Атлетическое"
         ]
     )
+
+    # 2. Общие особенности лица
 
     st.header("2. Общие особенности лица")
 
@@ -115,6 +125,8 @@ def show_questionnaire():
         ]
     )
 
+    # 3. Глаза и брови
+
     st.header("3. Глаза и брови")
 
     eye_shape = st.selectbox(
@@ -167,6 +179,8 @@ def show_questionnaire():
             "Густые"
         ]
     )
+
+    # 4. Нос и рот
 
     st.header("4. Нос и рот")
 
@@ -226,6 +240,8 @@ def show_questionnaire():
         ]
     )
 
+    # 5. Волосы и растительность на лице
+
     st.header("5. Волосы и растительность на лице")
 
     hair_color = st.selectbox(
@@ -281,6 +297,8 @@ def show_questionnaire():
         ]
     )
 
+    # 6. Уши и особые приметы
+
     st.header("6. Уши и особые приметы")
 
     ears = st.selectbox(
@@ -301,6 +319,8 @@ def show_questionnaire():
         placeholder="Опишите расположение, размер и особенности..."
     )
 
+    # 7. Одежда и дополнительные сведения
+
     st.header("7. Одежда и дополнительные сведения")
 
     clothing = st.text_area(
@@ -318,6 +338,8 @@ def show_questionnaire():
         placeholder="Свободное описание очевидца..."
     )
 
+    # 8. Надёжность воспоминаний
+
     st.header("8. Надёжность воспоминаний")
 
     memory_quality = st.selectbox(
@@ -334,7 +356,12 @@ def show_questionnaire():
         placeholder="Расстояние, освещение, продолжительность наблюдения..."
     )
 
-    if st.button("Сформировать описание", use_container_width=True):
+    # Формирование описания
+
+    if st.button(
+        "Сформировать описание",
+        use_container_width=True
+    ):
 
         portrait_data = {
             "Пол": gender,
@@ -367,26 +394,111 @@ def show_questionnaire():
         }
 
         st.session_state["portrait_data"] = portrait_data
-        
-        description = create_portrait_description(portrait_data)
-        ai_prompt = create_ai_prompt(portrait_data)
+
+        st.session_state["description"] = (
+            create_portrait_description(portrait_data)
+        )
+
+        st.session_state["ai_prompt"] = (
+            create_ai_prompt(portrait_data)
+        )
+
+        st.session_state.pop("generated_image", None)
+        st.session_state.pop("generated_seed", None)
+
+    # Отображение сформированного описания
+
+    if "portrait_data" in st.session_state:
+
+        st.success("Описание сформировано!")
 
         st.subheader("Структурированное описание внешности")
+
         st.text_area(
             "Описание для дальнейшей работы",
-            value=description,
+            value=st.session_state["description"],
             height=300
         )
 
         with st.expander("Посмотреть задание для ИИ"):
+
             st.text_area(
                 "Промпт для генерации портрета",
-                value=ai_prompt,
+                value=st.session_state["ai_prompt"],
                 height=350
             )
-        st.success("Описание сформировано!")
 
         st.subheader("Результат опроса")
 
-        for key, value in portrait_data.items():
-            st.write(f"**{key}:** {value or 'Не указано'}")
+        for key, value in st.session_state["portrait_data"].items():
+
+            st.write(
+                f"**{key}:** {value or 'Не указано'}"
+            )
+
+        st.divider()
+
+        # Генерация изображения
+
+        st.subheader("Генерация субъективного портрета")
+
+        st.warning(
+            "Используйте только вымышленные демонстрационные данные. "
+            "Результат является ориентирующим изображением, "
+            "а не средством установления личности."
+        )
+
+        if st.button(
+            "Создать портрет",
+            use_container_width=True
+        ):
+
+            try:
+
+                with st.spinner(
+                    "ИИ создаёт портрет. Подождите..."
+                ):
+
+                    image_result, seed = generate_portrait(
+                        st.session_state["ai_prompt"]
+                    )
+
+                    st.session_state["generated_image"] = image_result
+                    st.session_state["generated_seed"] = seed
+
+            except Exception as error:
+
+                st.error(
+                    f"Ошибка генерации: {error}"
+                )
+
+        # Отображение результата
+
+        if "generated_image" in st.session_state:
+
+            image_result = st.session_state["generated_image"]
+
+            image_source = (
+                image_result.get("path")
+                or image_result.get("url")
+            )
+
+            if image_source:
+
+                st.subheader("Сгенерированный портрет")
+
+                st.image(
+                    image_source,
+                    width=500
+                )
+
+                st.caption(
+                    f"Seed генерации: "
+                    f"{st.session_state['generated_seed']}"
+                )
+
+            else:
+
+                st.error(
+                    "Генератор не вернул файл изображения."
+                )
