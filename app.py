@@ -1,6 +1,9 @@
 
 import streamlit as st
+
 from modules.questionnaire import show_questionnaire
+from modules.constructor import show_constructor
+
 
 st.set_page_config(
     page_title="Субъективный портрет",
@@ -14,16 +17,39 @@ if hf_token:
     st.sidebar.success("Hugging Face: токен подключён")
 else:
     st.sidebar.error("Hugging Face: токен не найден")
-    
-# Проверяем, открыт ли опрос
-if st.session_state.get("page") == "questionnaire":
+
+
+# Определяем текущую страницу
+
+page = st.session_state.get("page", "home")
+
+
+# Страница опроса очевидца
+
+if page == "questionnaire":
+
     if st.button("← Вернуться на главную"):
         st.session_state["page"] = "home"
         st.rerun()
 
     show_questionnaire()
 
+
+# Страница конструктора
+
+elif page == "constructor":
+
+    if st.button("← Вернуться на главную"):
+        st.session_state["page"] = "home"
+        st.rerun()
+
+    show_constructor()
+
+
+# Главная страница
+
 else:
+
     st.title("👤 Субъективный портрет")
 
     st.subheader(
@@ -46,7 +72,9 @@ else:
     col1, col2 = st.columns(2)
 
     with col1:
+
         st.markdown("### 1. Составление описания")
+
         st.write(
             "Структурированный опрос очевидца "
             "о запомнившихся особенностях внешности."
@@ -56,26 +84,33 @@ else:
             "Перейти к опросу",
             use_container_width=True
         ):
+
             st.session_state["page"] = "questionnaire"
             st.rerun()
 
     with col2:
+
         st.markdown("### 2. Конструктор портрета")
+
         st.write(
-            "Выбор формы лица, глаз, носа, бровей "
-            "и других внешних признаков."
+            "Ручной выбор формы лица, глаз, носа, "
+            "бровей, волос и других внешних признаков."
         )
-        st.button(
+
+        if st.button(
             "Открыть конструктор",
             use_container_width=True
-        )
+        ):
+
+            st.session_state["page"] = "constructor"
+            st.rerun()
 
     st.divider()
 
     st.header("Информация о системе")
 
     st.write("Название: Субъективный портрет")
-    st.write("Версия: 0.2")
+    st.write("Версия: 0.3")
     st.write("Назначение: демонстрационный прототип")
 
     st.caption(
