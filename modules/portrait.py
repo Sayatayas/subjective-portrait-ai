@@ -1,8 +1,8 @@
 
 def create_portrait_description(portrait_data):
     """
-    Формирует структурированное текстовое описание
-    внешности на основании ответов очевидца.
+    Формирует структурированное описание внешности
+    на основании ответов очевидца.
     """
 
     sections = {
@@ -36,7 +36,6 @@ def create_portrait_description(portrait_data):
             "Причёска",
             "Растительность на лице"
         ],
-        
         "Дополнительные признаки": [
             "Уши",
             "Особые приметы",
@@ -45,7 +44,6 @@ def create_portrait_description(portrait_data):
             "Аксессуары",
             "Дополнительные сведения"
         ]
-
     }
 
     result = []
@@ -64,7 +62,6 @@ def create_portrait_description(portrait_data):
             result.extend(section_lines)
             result.append("")
 
-    # Информация об условиях наблюдения
     memory_quality = portrait_data.get(
         "Качество воспоминаний", ""
     )
@@ -89,66 +86,121 @@ def create_portrait_description(portrait_data):
     return "\n".join(result)
 
 
-
 def create_ai_prompt(portrait_data):
     """
-    Формирует подробное задание для генерации
+    Формирует усиленный промпт для генерации
     ориентирующего портрета.
     """
 
     description = create_portrait_description(portrait_data)
 
-    prompt = f"""
-Create a photorealistic forensic reference portrait
-of a fictional person based strictly on the description below.
+    # Формируем список признаков, которые необходимо
+    # воспроизвести с особой точностью.
 
-APPEARANCE DESCRIPTION:
+    priority_features = [
+        "Форма лица",
+        "Ширина лица",
+        "Форма носа",
+        "Кончики носа",
+        "Длина волос",
+        "Причёска",
+        "Губы",
+        "Ширина рта",
+        "Форма глаз",
+        "Брови"
+    ]
+
+    priority_description = []
+
+    for feature in priority_features:
+        value = portrait_data.get(feature, "")
+
+        if value and value != "Не запомнил":
+            priority_description.append(
+                f"- {feature}: {value}"
+            )
+
+    priority_text = "\n".join(priority_description)
+
+    prompt = f"""
+Create a highly photorealistic forensic reference portrait
+of a fictional person.
+
+The portrait must be based strictly on the witness description.
+
+FULL APPEARANCE DESCRIPTION:
 {description}
 
-HIGHEST PRIORITY FACIAL FEATURES:
+HIGHEST PRIORITY FEATURES:
+The following features are especially important.
+Reproduce each one as accurately as possible.
 
-1. Face shape:
-   Reproduce the specified face shape accurately.
-   Do not replace a round face with an oval or narrow face.
+{priority_text}
 
-2. Lips:
-   Reproduce the specified lip thickness and fullness.
-   Thin lips must visibly remain thin.
+CRITICAL REQUIREMENTS FOR HAIR:
 
-3. Mouth width:
-   Reproduce the specified mouth width.
-   A wide mouth must not become an average-width mouth.
+- Follow the specified hair length exactly.
+- Short hair must visibly look short.
+- Do not generate medium-length or long hair
+  when short hair is specified.
+- Do not add hair extending to the neck or shoulders
+  when the description specifies short hair.
+- Preserve the specified hairstyle and hair texture.
+- Do not change the hair color.
 
-4. Eyes, eyebrows, nose and chin:
-   Preserve all specified characteristics.
+CRITICAL REQUIREMENTS FOR THE NOSE:
 
-ADDITIONAL FEATURES:
+- Reproduce the specified nose shape.
+- If the nose is described as upturned or snub,
+  it must visibly have an upturned nasal tip.
+- Do not replace an upturned nose with a straight,
+  pointed or sharply projecting nose.
+- Preserve the specified characteristics of the nasal tip.
+- Do not exaggerate the nose beyond the description.
 
-5. Hair, facial hair, ears and distinctive marks.
-6. Headwear, clothing and accessories.
+CRITICAL REQUIREMENTS FOR FACIAL FEATURES:
 
-STRICT REQUIREMENTS:
+- Preserve the specified face shape and face width.
+- Preserve the specified lip thickness and fullness.
+- Preserve the specified mouth width.
+- Preserve the eye shape and eyebrow characteristics.
+- Preserve the chin and cheekbone characteristics.
+- Do not replace individual features with generic
+  or average-looking facial features.
 
-- Do not ignore or replace specified facial features.
-- Do not make facial features more symmetrical or attractive.
-- Do not invent distinctive marks.
+GENERAL RULES:
+
+- Every specified feature must be treated as important.
+- Do not ignore or contradict the witness description.
+- Do not beautify, idealize or stylize the face.
+- Do not artificially improve facial symmetry.
+- Do not invent scars, moles, tattoos or other marks.
 - Do not add accessories that were not specified.
-- If headwear is specified, include it in the image.
-- If a feature is unknown, do not invent a specific characteristic.
+- If a feature is unknown, do not invent it.
 - Do not infer ethnicity or nationality.
-- Avoid stereotypical appearance templates.
+- Do not use stereotypical ethnic appearance templates.
+- Do not substitute one physical characteristic
+  for another.
 
 IMAGE COMPOSITION:
 
 - Front-facing head and shoulders portrait.
+- Entire face clearly visible.
 - Neutral facial expression.
+- Natural head proportions.
 - Plain light gray background.
 - Realistic skin texture.
 - Soft, even lighting.
+- Sharp focus.
 - No artistic effects.
+- No cinematic styling.
+- No exaggerated facial features.
 
-The result is an orienting reference image,
-not a biometric identification or proof of identity.
+The image must represent the witness description,
+not an idealized or generalized human face.
+
+This is an orienting reference image only,
+not biometric identification or proof of identity.
 """
 
     return prompt.strip()
