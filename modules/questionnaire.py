@@ -3,6 +3,8 @@ import streamlit as st
 
 from modules.portrait import create_portrait_description, create_ai_prompt
 
+from modules.generator import generate_portrait
+
 def show_questionnaire():
 
     st.title("Опрос очевидца")
