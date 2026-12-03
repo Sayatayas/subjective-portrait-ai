@@ -36,13 +36,16 @@ def create_portrait_description(portrait_data):
             "Причёска",
             "Растительность на лице"
         ],
+        
         "Дополнительные признаки": [
             "Уши",
             "Особые приметы",
+            "Головной убор",
             "Одежда",
             "Аксессуары",
             "Дополнительные сведения"
         ]
+
     }
 
     result = []
@@ -86,38 +89,66 @@ def create_portrait_description(portrait_data):
     return "\n".join(result)
 
 
+
 def create_ai_prompt(portrait_data):
     """
-    Подготавливает описание для будущей ИИ-модели.
-    Не запускает генерацию изображения.
+    Формирует подробное задание для генерации
+    ориентирующего портрета.
     """
 
     description = create_portrait_description(portrait_data)
 
     prompt = f"""
-Создай фотореалистичный ориентирующий портрет человека
-на основании следующего описания.
+Create a photorealistic forensic reference portrait
+of a fictional person based strictly on the description below.
 
-ОПИСАНИЕ ВНЕШНОСТИ:
-
+APPEARANCE DESCRIPTION:
 {description}
 
-ТРЕБОВАНИЯ:
+HIGHEST PRIORITY FACIAL FEATURES:
 
-1. Максимально точно передай указанные особенности лица.
-2. Не добавляй самостоятельно отсутствующие особые приметы.
-3. Не меняй пол и предполагаемый возраст.
-4. Не преувеличивай отдельные черты лица.
-5. Не делай выводов о национальности человека.
-6. Учитывай разнообразие внешности населения Казахстана.
-7. Не используй стереотипные шаблоны внешности.
-8. Если какой-либо признак неизвестен, не представляй его
-   как достоверно установленный.
-9. Изображение должно быть реалистичным, нейтральным
-   и без художественных эффектов.
+1. Face shape:
+   Reproduce the specified face shape accurately.
+   Do not replace a round face with an oval or narrow face.
 
-Результат является ориентирующим изображением,
-а не средством установления личности.
+2. Lips:
+   Reproduce the specified lip thickness and fullness.
+   Thin lips must visibly remain thin.
+
+3. Mouth width:
+   Reproduce the specified mouth width.
+   A wide mouth must not become an average-width mouth.
+
+4. Eyes, eyebrows, nose and chin:
+   Preserve all specified characteristics.
+
+ADDITIONAL FEATURES:
+
+5. Hair, facial hair, ears and distinctive marks.
+6. Headwear, clothing and accessories.
+
+STRICT REQUIREMENTS:
+
+- Do not ignore or replace specified facial features.
+- Do not make facial features more symmetrical or attractive.
+- Do not invent distinctive marks.
+- Do not add accessories that were not specified.
+- If headwear is specified, include it in the image.
+- If a feature is unknown, do not invent a specific characteristic.
+- Do not infer ethnicity or nationality.
+- Avoid stereotypical appearance templates.
+
+IMAGE COMPOSITION:
+
+- Front-facing head and shoulders portrait.
+- Neutral facial expression.
+- Plain light gray background.
+- Realistic skin texture.
+- Soft, even lighting.
+- No artistic effects.
+
+The result is an orienting reference image,
+not a biometric identification or proof of identity.
 """
 
     return prompt.strip()
