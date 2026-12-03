@@ -480,10 +480,21 @@ def show_questionnaire():
 
             image_result = st.session_state["generated_image"]
 
-            image_source = (
-                image_result.get("path")
-                or image_result.get("url")
-            )
+if isinstance(image_result, dict):
+    image_source = (
+        image_result.get("path")
+        or image_result.get("url")
+    )
+
+elif isinstance(image_result, str):
+    image_source = image_result
+
+else:
+    image_source = None
+    st.error(
+        f"Неизвестный формат изображения: "
+        f"{type(image_result).__name__}"
+    )
 
             if image_source:
 
