@@ -1,5 +1,6 @@
 
 import streamlit as st
+import streamlit.components.v1 as components
 
 from modules.portrait import (
     create_portrait_description,
@@ -15,19 +16,55 @@ def render_face_preview(
     eye_shape,
     nose_shape,
     nose_tip,
-    lips
+    lips,
+    hair_color
 ):
-    """Создаёт схематический предварительный просмотр лица."""
+    """Создаёт схематическое изображение лица."""
 
     face_paths = {
-        "Овальное": "M150 65 C90 65 65 115 70 185 C75 260 105 305 150 310 C195 305 225 260 230 185 C235 115 210 65 150 65 Z",
-        "Круглое": "M150 65 C75 65 60 120 65 185 C70 255 105 305 150 305 C195 305 230 255 235 185 C240 120 225 65 150 65 Z",
-        "Квадратное": "M90 70 Q150 50 210 70 L225 235 Q210 300 150 310 Q90 300 75 235 Z",
-        "Продолговатое": "M150 45 C95 45 80 105 85 190 C90 275 115 325 150 330 C185 325 210 275 215 190 C220 105 205 45 150 45 Z",
-        "Прямоугольное": "M95 65 Q150 45 205 65 L220 245 Q200 310 150 315 Q100 310 80 245 Z",
-        "Треугольное": "M150 65 Q220 65 225 170 Q225 260 150 315 Q75 260 75 170 Q80 65 150 65 Z",
-        "Ромбовидное": "M150 50 Q205 80 225 170 Q205 265 150 310 Q95 265 75 170 Q95 80 150 50 Z",
-        "Сердцевидное": "M150 65 Q220 40 230 135 Q235 245 150 310 Q65 245 70 135 Q80 40 150 65 Z",
+        "Овальное": (
+            "M150 65 C90 65 65 115 70 185 "
+            "C75 260 105 305 150 310 "
+            "C195 305 225 260 230 185 "
+            "C235 115 210 65 150 65 Z"
+        ),
+        "Круглое": (
+            "M150 65 C75 65 60 120 65 185 "
+            "C70 255 105 305 150 305 "
+            "C195 305 230 255 235 185 "
+            "C240 120 225 65 150 65 Z"
+        ),
+        "Квадратное": (
+            "M90 70 Q150 50 210 70 "
+            "L225 235 Q210 300 150 310 "
+            "Q90 300 75 235 Z"
+        ),
+        "Продолговатое": (
+            "M150 45 C95 45 80 105 85 190 "
+            "C90 275 115 325 150 330 "
+            "C185 325 210 275 215 190 "
+            "C220 105 205 45 150 45 Z"
+        ),
+        "Прямоугольное": (
+            "M95 65 Q150 45 205 65 "
+            "L220 245 Q200 310 150 315 "
+            "Q100 310 80 245 Z"
+        ),
+        "Треугольное": (
+            "M150 65 Q220 65 225 170 "
+            "Q225 260 150 315 "
+            "Q75 260 75 170 Q80 65 150 65 Z"
+        ),
+        "Ромбовидное": (
+            "M150 50 Q205 80 225 170 "
+            "Q205 265 150 310 "
+            "Q95 265 75 170 Q95 80 150 50 Z"
+        ),
+        "Сердцевидное": (
+            "M150 65 Q220 40 230 135 "
+            "Q235 245 150 310 "
+            "Q65 245 70 135 Q80 40 150 65 Z"
+        )
     }
 
     face_path = face_paths.get(
@@ -35,88 +72,131 @@ def render_face_preview(
         face_paths["Овальное"]
     )
 
-    if hair_length == "Длинные":
+    # Цвет волос
+
+    hair_colors = {
+        "Чёрные": "#302824",
+        "Тёмно-каштановые": "#493027",
+        "Каштановые": "#70452F",
+        "Русые": "#92704D",
+        "Светлые": "#D5B77C",
+        "Рыжие": "#A64F25",
+        "Седые": "#B7B7B7"
+    }
+
+    hair_fill = hair_colors.get(
+        hair_color,
+        "#40332F"
+    )
+
+    # Длина волос
+
+    if hair_length == "Лысый / без волос":
+        hair_path = ""
+
+    elif hair_length == "Длинные":
         hair_path = (
             "M72 175 Q55 35 150 35 Q245 35 228 175 "
             "L235 300 L215 300 L210 115 "
             "Q150 55 90 115 L85 300 L65 300 Z"
         )
+
     elif hair_length == "Средние":
         hair_path = (
             "M72 170 Q55 35 150 35 Q245 35 228 170 "
             "L220 225 L205 125 Q150 55 95 125 L80 225 Z"
         )
-    elif hair_length in ["Короткие", "Очень короткие"]:
+
+    elif hair_length == "Очень короткие":
         hair_path = (
             "M72 145 Q55 35 150 35 Q245 35 228 145 "
             "L210 110 Q150 55 90 110 Z"
         )
+
     else:
-        hair_path = ""
+        hair_path = (
+            "M72 145 Q55 35 150 35 Q245 35 228 145 "
+            "L210 110 Q150 55 90 110 Z"
+        )
+
+    # Форма глаз
 
     if eye_shape == "Округлые":
-        eye_element = (
-            '<ellipse cx="112" cy="165" rx="14" ry="11" '
-            'fill="white" stroke="#333" stroke-width="2"/>'
-            '<ellipse cx="188" cy="165" rx="14" ry="11" '
-            'fill="white" stroke="#333" stroke-width="2"/>'
-        )
+        eye_element = """
+        <ellipse cx="112" cy="165" rx="14" ry="11"
+        fill="white" stroke="#333" stroke-width="2"/>
+        <ellipse cx="188" cy="165" rx="14" ry="11"
+        fill="white" stroke="#333" stroke-width="2"/>
+        """
+
     elif eye_shape == "Узкие":
-        eye_element = (
-            '<path d="M95 165 Q112 153 129 165 Q112 173 95 165" '
-            'fill="white" stroke="#333" stroke-width="2"/>'
-            '<path d="M171 165 Q188 153 205 165 Q188 173 171 165" '
-            'fill="white" stroke="#333" stroke-width="2"/>'
-        )
+        eye_element = """
+        <path d="M95 165 Q112 153 129 165 Q112 173 95 165"
+        fill="white" stroke="#333" stroke-width="2"/>
+        <path d="M171 165 Q188 153 205 165 Q188 173 171 165"
+        fill="white" stroke="#333" stroke-width="2"/>
+        """
+
     else:
-        eye_element = (
-            '<path d="M95 165 Q112 150 129 165" '
-            'fill="none" stroke="#333" stroke-width="3"/>'
-            '<path d="M171 165 Q188 150 205 165" '
-            'fill="none" stroke="#333" stroke-width="3"/>'
-        )
+        eye_element = """
+        <path d="M95 165 Q112 150 129 165"
+        fill="none" stroke="#333" stroke-width="3"/>
+        <path d="M171 165 Q188 150 205 165"
+        fill="none" stroke="#333" stroke-width="3"/>
+        """
+
+    # Форма носа
 
     if nose_shape == "Курносый" or nose_tip == "Приподнятый":
-        nose_element = (
-            '<path d="M150 165 Q143 195 139 207 '
-            'Q150 214 162 204" '
-            'fill="none" stroke="#8B5E52" stroke-width="3"/>'
-        )
+        nose_element = """
+        <path d="M150 165 Q143 195 139 207
+        Q150 214 162 204"
+        fill="none" stroke="#8B5E52" stroke-width="3"/>
+        """
+
     elif nose_shape == "С горбинкой":
-        nose_element = (
-            '<path d="M150 165 Q140 185 154 195 '
-            'Q165 201 150 212" '
-            'fill="none" stroke="#8B5E52" stroke-width="3"/>'
-        )
+        nose_element = """
+        <path d="M150 165 Q140 185 154 195
+        Q165 201 150 212"
+        fill="none" stroke="#8B5E52" stroke-width="3"/>
+        """
+
     elif nose_shape == "Широкий":
-        nose_element = (
-            '<path d="M150 165 Q135 195 128 208 '
-            'Q150 220 172 208" '
-            'fill="none" stroke="#8B5E52" stroke-width="4"/>'
-        )
+        nose_element = """
+        <path d="M150 165 Q135 195 128 208
+        Q150 220 172 208"
+        fill="none" stroke="#8B5E52" stroke-width="4"/>
+        """
+
     else:
-        nose_element = (
-            '<path d="M150 165 L145 205 Q150 211 160 207" '
-            'fill="none" stroke="#8B5E52" stroke-width="3"/>'
-        )
+        nose_element = """
+        <path d="M150 165 L145 205 Q150 211 160 207"
+        fill="none" stroke="#8B5E52" stroke-width="3"/>
+        """
+
+    # Форма губ
 
     if lips in ["Полные", "Очень полные"]:
-        mouth_element = (
-            '<path d="M120 245 Q135 230 150 240 '
-            'Q165 230 180 245 Q150 270 120 245 Z" '
-            'fill="#B96F70" stroke="#85494C" stroke-width="2"/>'
-        )
+        mouth_element = """
+        <path d="M120 245 Q135 230 150 240
+        Q165 230 180 245 Q150 270 120 245 Z"
+        fill="#B96F70" stroke="#85494C" stroke-width="2"/>
+        """
+
     elif lips in ["Тонкие", "Очень тонкие"]:
-        mouth_element = (
-            '<path d="M125 248 Q150 242 175 248" '
-            'fill="none" stroke="#85494C" stroke-width="2"/>'
-        )
+        mouth_element = """
+        <path d="M125 248 Q150 242 175 248"
+        fill="none" stroke="#85494C" stroke-width="2"/>
+        """
+
     else:
-        mouth_element = (
-            '<path d="M125 246 Q150 237 175 246 '
-            'Q150 260 125 246 Z" '
-            'fill="#B96F70" stroke="#85494C" stroke-width="2"/>'
-        )
+        mouth_element = """
+        <path d="M125 246 Q150 237 175 246
+        Q150 260 125 246 Z"
+        fill="#B96F70" stroke="#85494C" stroke-width="2"/>
+        """
+
+    # Собираем изображение
 
     svg = f"""
     <svg viewBox="0 0 300 370"
@@ -136,8 +216,8 @@ def render_face_preview(
               stroke-width="2"/>
 
         <path d="{hair_path}"
-              fill="#40332F"
-              stroke="#302824"
+              fill="{hair_fill}"
+              stroke="{hair_fill}"
               stroke-width="2"/>
 
         <path d="M92 145 Q112 132 132 145"
@@ -168,7 +248,11 @@ def render_face_preview(
     </svg>
     """
 
-    st.markdown(svg, unsafe_allow_html=True)
+    components.html(
+        svg,
+        height=390,
+        scrolling=False
+    )
 
 
 def show_constructor():
@@ -184,8 +268,6 @@ def show_constructor():
         "Изменяйте характеристики и наблюдайте "
         "за схематическим предварительным просмотром."
     )
-
-    # Основная рабочая область
 
     controls, preview = st.columns([1.5, 1])
 
@@ -425,8 +507,6 @@ def show_constructor():
                 key="constructor_facial_hair"
             )
 
-    # Правая панель предварительного просмотра
-
     with preview:
 
         st.subheader("Предварительный просмотр")
@@ -437,7 +517,8 @@ def show_constructor():
             eye_shape,
             nose_shape,
             nose_tip,
-            lips
+            lips,
+            hair_color
         )
 
         st.caption(
@@ -496,8 +577,6 @@ def show_constructor():
         "Дополнительные сведения",
         key="constructor_additional"
     )
-
-    # Подготовка данных
 
     portrait_data = {
         "Пол": gender,
