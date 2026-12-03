@@ -1,5 +1,4 @@
 
-import streamlit as st
 from gradio_client import Client
 
 
@@ -12,12 +11,7 @@ def generate_portrait(prompt):
     """
 
     try:
-        token = st.secrets["HF_TOKEN"]
-
-        client = Client(
-            SPACE_ID,
-            hf_token=token
-        )
+        client = Client(SPACE_ID)
 
         result = client.predict(
             prompt=prompt,
