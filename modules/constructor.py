@@ -1,7 +1,10 @@
 
 import streamlit as st
+from PIL import Image
+from io import BytesIO
 
 from modules.generator import generate_portrait
+from modules.face_morph import morph_face
 
 
 FEATURES = {
@@ -80,11 +83,30 @@ FEATURES = {
 }
 
 
+SLIDERS = {
+    "Ширина лица": "face_width",
+    "Размер глаз": "eye_size",
+    "Ширина носа": "nose_width",
+    "Ширина губ": "lips_width",
+    "Длина подбородка": "chin_length",
+    "Ширина нижней челюсти": "jaw_width"
+}
+
+
 def default_features():
     return {
         name: "Не помню"
         for name in FEATURES
     }
+
+
+def load_image(source):
+    """Преобразование результата генерации в PIL Image."""
+
+    if isinstance(source, Image.Image):
+        return source.convert("RGB").copy()
+
+    return Image.open(source).convert("RGB")
 
 
 def build_prompt(data, gender, age, extra):
@@ -101,7 +123,9 @@ def build_prompt(data, gender, age, extra):
             description.append(f"{name}: {value}")
 
     if extra.strip():
-        description.append(f"Особые приметы: {extra.strip()}")
+        description.append(
+            f"Особые приметы: {extra.strip()}"
+        )
 
     description_text = "\n".join(description)
 
@@ -127,7 +151,7 @@ VISUAL REQUIREMENTS:
 - Do not replace a described nose with a pointed straight nose.
 - Do not invent unreported distinctive features.
 - Do not infer ethnicity or nationality.
-- Do not add text, accessories or decorative elements.
+- Do not add text or decorative elements.
 
 This is an illustrative reference image,
 not a biometric identification result.
@@ -135,6 +159,8 @@ not a biometric identification result.
 
 
 def generate_and_save(data):
+    """Создаёт первоначальный портрет и сохраняет оригинал."""
+
     prompt = build_prompt(
         data,
         st.session_state["portrait_gender"],
@@ -142,12 +168,26 @@ def generate_and_save(data):
         st.session_state["portrait_extra"]
     )
 
-    image, seed = generate_portrait(prompt)
+    image_result, seed = generate_portrait(prompt)
 
-    st.session_state["portrait_image"] = image
+    original_image = load_image(image_result)
+
+    # Сохраняем исходник отдельно.
+    st.session_state["portrait_base_image"] = (
+        original_image.copy()
+    )
+
+    st.session_state["portrait_image"] = (
+        original_image.copy()
+    )
+
     st.session_state["portrait_seed"] = seed
     st.session_state["portrait_prompt"] = prompt
     st.session_state["portrait_features"] = data.copy()
+
+    # Сбрасываем ручные изменения для нового портрета.
+    for key in SLIDERS.values():
+        st.session_state[key] = 0
 
 
 def show_constructor():
@@ -155,8 +195,8 @@ def show_constructor():
     st.title("Конструктор субъективного портрета")
 
     st.caption(
-        "Создание одного портрета с последовательной "
-        "корректировкой отдельных характеристик"
+        "Первоначальная генерация и последующая "
+        "ручная корректировка черт лица"
     )
 
     st.info(
@@ -169,11 +209,16 @@ def show_constructor():
         "и не устанавливает личность человека."
     )
 
+    # Инициализация состояния приложения.
+
     if "portrait_features" not in st.session_state:
         st.session_state["portrait_features"] = default_features()
 
     if "portrait_image" not in st.session_state:
         st.session_state["portrait_image"] = None
+
+    if "portrait_base_image" not in st.session_state:
+        st.session_state["portrait_base_image"] = None
 
     if "portrait_gender" not in st.session_state:
         st.session_state["portrait_gender"] = "Мужской"
@@ -183,6 +228,8 @@ def show_constructor():
 
     if "portrait_extra" not in st.session_state:
         st.session_state["portrait_extra"] = ""
+
+    # Анкета.
 
     data = st.session_state["portrait_features"].copy()
 
@@ -214,12 +261,7 @@ def show_constructor():
 
     st.divider()
 
-    st.header("2. Настройка отдельных частей лица")
-
-    st.write(
-        "Выберите характеристики, которые запомнил очевидец. "
-        "Неизвестные признаки можно оставить без изменений."
-    )
+    st.header("2. Характеристики внешности")
 
     tabs = st.tabs([
         "Лицо",
@@ -263,11 +305,12 @@ def show_constructor():
 
             for feature in group:
 
-                current_value = data.get(
-                    feature, "Не помню"
-                )
-
                 options = FEATURES[feature]
+
+                current_value = data.get(
+                    feature,
+                    "Не помню"
+                )
 
                 index = (
                     options.index(current_value)
@@ -292,7 +335,9 @@ def show_constructor():
 
     st.divider()
 
-    st.header("3. Создание портрета")
+    # Первоначальная генерация.
+
+    st.header("3. Первоначальное создание портрета")
 
     if st.button(
         "Создать первоначальный портрет",
@@ -301,7 +346,7 @@ def show_constructor():
     ):
 
         try:
-            with st.spinner("Создаём портрет..."):
+            with st.spinner("Создаём первоначальный портрет..."):
                 generate_and_save(data)
 
             st.success("Первоначальный портрет создан.")
@@ -309,82 +354,175 @@ def show_constructor():
         except Exception as error:
             st.error(f"Ошибка генерации: {error}")
 
-    image = st.session_state.get("portrait_image")
+    base_image = st.session_state.get(
+        "portrait_base_image"
+    )
 
-    if image is not None:
+    # Ручная корректировка.
+
+    if base_image is not None:
 
         st.divider()
 
-        st.header("4. Предварительный просмотр")
+        st.header("4. Ручная корректировка лица")
 
-        st.image(
-            image,
-            caption="Текущий вариант субъективного портрета",
-            width=430
+        st.write(
+            "Перемещайте ползунки. Изменения применяются "
+            "к исходному портрету без повторной генерации."
         )
 
         st.caption(
-            f"Seed генерации: "
-            f"{st.session_state.get('portrait_seed', 'не указан')}"
+            "Значение 0 означает отсутствие изменения. "
+            "Положительные и отрицательные значения "
+            "изменяют форму в противоположных направлениях."
         )
 
-        st.divider()
+        col1, col2 = st.columns(2)
 
-        st.header("5. Корректировка внешности")
+        with col1:
+            st.subheader("Форма лица")
 
-        st.write(
-            "Измените нужную характеристику выше. "
-            "Остальные выбранные признаки сохраняются."
-        )
+            face_width = st.slider(
+                "Ширина лица",
+                -30, 30, 0,
+                key="face_width"
+            )
+
+            jaw_width = st.slider(
+                "Ширина нижней челюсти",
+                -30, 30, 0,
+                key="jaw_width"
+            )
+
+            chin_length = st.slider(
+                "Длина подбородка",
+                -30, 30, 0,
+                key="chin_length"
+            )
+
+        with col2:
+            st.subheader("Черты лица")
+
+            eye_size = st.slider(
+                "Размер глаз",
+                -30, 30, 0,
+                key="eye_size"
+            )
+
+            nose_width = st.slider(
+                "Ширина носа",
+                -30, 30, 0,
+                key="nose_width"
+            )
+
+            lips_width = st.slider(
+                "Ширина губ",
+                -30, 30, 0,
+                key="lips_width"
+            )
 
         if st.button(
-            "Применить изменения и обновить портрет",
-            type="primary",
+            "Сбросить ручные изменения",
             use_container_width=True
         ):
+            for key in SLIDERS.values():
+                st.session_state[key] = 0
 
-            try:
-                with st.spinner(
-                    "Создаём обновлённый портрет..."
-                ):
-                    generate_and_save(data)
+            st.rerun()
 
-                st.success(
-                    "Портрет обновлён с учётом новых характеристик."
+        adjustments = {
+            name: st.session_state[key]
+            for name, key in SLIDERS.items()
+        }
+
+        # Каждый раз используем оригинал,
+        # а не результат предыдущей деформации.
+
+        try:
+            if any(adjustments.values()):
+
+                edited_image = morph_face(
+                    base_image,
+                    adjustments
                 )
 
-                st.rerun()
+            else:
+                edited_image = base_image.copy()
 
-            except Exception as error:
-                st.error(
-                    f"Не удалось обновить портрет: {error}"
+            st.session_state["portrait_image"] = (
+                edited_image.copy()
+            )
+
+            st.divider()
+
+            st.header("5. Предварительный просмотр")
+
+            image_col1, image_col2 = st.columns(2)
+
+            with image_col1:
+                st.subheader("Исходный портрет")
+                st.image(
+                    base_image,
+                    width=350
                 )
 
-        st.divider()
+            with image_col2:
+                st.subheader("Ручная корректировка")
+                st.image(
+                    edited_image,
+                    width=350
+                )
 
-        st.header("6. Сохранение результата")
+            st.success(
+                "Изменения применены локально. "
+                "Повторная генерация ИИ не выполнялась."
+            )
 
-        st.download_button(
-            "Скачать текущий портрет",
-            data=(
-                open(image, "rb").read()
-                if isinstance(image, str)
-                else image
-            ),
-            file_name="subjective_portrait.png",
-            mime="image/png",
-            use_container_width=True
+            st.caption(
+                f"Seed первоначальной генерации: "
+                f"{st.session_state.get('portrait_seed', 'не указан')}"
+            )
+
+            st.divider()
+
+            st.header("6. Сохранение результата")
+
+            image_buffer = BytesIO()
+            edited_image.save(
+                image_buffer,
+                format="PNG"
+            )
+
+            st.download_button(
+                "Скачать текущий портрет",
+                data=image_buffer.getvalue(),
+                file_name="subjective_portrait.png",
+                mime="image/png",
+                use_container_width=True
+            )
+
+            with st.expander("Описание текущего портрета"):
+
+                for name, value in data.items():
+
+                    if value != "Не помню":
+                        st.write(f"**{name}:** {value}")
+
+                if st.session_state["portrait_extra"]:
+                    st.write(
+                        "**Особые приметы:**",
+                        st.session_state["portrait_extra"]
+                    )
+
+        except Exception as error:
+
+            st.error(
+                f"Не удалось выполнить ручную корректировку: {error}"
+            )
+
+    else:
+
+        st.info(
+            "Сначала создайте первоначальный портрет. "
+            "После этого появятся инструменты ручной корректировки."
         )
-
-        with st.expander("Описание текущего портрета"):
-
-            for name, value in data.items():
-
-                if value != "Не помню":
-                    st.write(f"**{name}:** {value}")
-
-            if st.session_state["portrait_extra"]:
-                st.write(
-                    "**Особые приметы:**",
-                    st.session_state["portrait_extra"]
-                )
