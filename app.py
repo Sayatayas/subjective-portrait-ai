@@ -1,5 +1,7 @@
 
 import streamlit as st
+import cv2
+import mediapipe as mp
 
 from modules.questionnaire import show_questionnaire
 from modules.constructor import show_constructor
@@ -11,6 +13,7 @@ st.set_page_config(
     layout="wide"
 )
 
+# Проверка Hugging Face
 hf_token = st.secrets.get("HF_TOKEN", "")
 
 if hf_token:
@@ -18,14 +21,18 @@ if hf_token:
 else:
     st.sidebar.error("Hugging Face: токен не найден")
 
+# Проверка библиотек для обработки лица
+st.sidebar.divider()
+st.sidebar.subheader("Проверка библиотек")
+
+st.sidebar.success(f"OpenCV: {cv2.__version__}")
+st.sidebar.success(f"MediaPipe: {mp.__version__}")
 
 # Определяем текущую страницу
-
 page = st.session_state.get("page", "home")
 
 
 # Страница опроса очевидца
-
 if page == "questionnaire":
 
     if st.button("← Вернуться на главную"):
@@ -36,7 +43,6 @@ if page == "questionnaire":
 
 
 # Страница конструктора
-
 elif page == "constructor":
 
     if st.button("← Вернуться на главную"):
@@ -47,7 +53,6 @@ elif page == "constructor":
 
 
 # Главная страница
-
 else:
 
     st.title("👤 Субъективный портрет")
