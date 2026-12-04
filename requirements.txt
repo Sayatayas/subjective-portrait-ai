@@ -1,5 +1,6 @@
-
 streamlit>=1.40,<2.0
 Pillow>=10.0
 requests>=2.32
 gradio_client>=1.0
+opencv-python-headless==4.13.0.92
+mediapipe==0.10.35
