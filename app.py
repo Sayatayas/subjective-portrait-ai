@@ -3,6 +3,7 @@ import streamlit as st
 
 from modules.questionnaire import show_questionnaire
 from modules.constructor import show_constructor
+from modules.face_3d import show_3d_constructor
 
 
 st.set_page_config(
@@ -19,35 +20,43 @@ else:
     st.sidebar.error("Hugging Face: токен не найден")
 
 
-# Определяем текущую страницу
-
 page = st.session_state.get("page", "home")
 
 
-# Страница опроса очевидца
+# Возврат на главную страницу
+def back_home():
+    st.session_state["page"] = "home"
+    st.rerun()
 
+
+# Страница опроса очевидца
 if page == "questionnaire":
 
     if st.button("← Вернуться на главную"):
-        st.session_state["page"] = "home"
-        st.rerun()
+        back_home()
 
     show_questionnaire()
 
 
-# Страница конструктора
-
+# Старый конструктор портрета
 elif page == "constructor":
 
     if st.button("← Вернуться на главную"):
-        st.session_state["page"] = "home"
-        st.rerun()
+        back_home()
 
     show_constructor()
 
 
-# Главная страница
+# Новый 3D-конструктор
+elif page == "constructor_3d":
 
+    if st.button("← Вернуться на главную"):
+        back_home()
+
+    show_3d_constructor()
+
+
+# Главная страница
 else:
 
     st.title("👤 Субъективный портрет")
@@ -69,7 +78,7 @@ else:
 
     st.header("Главное меню")
 
-    col1, col2 = st.columns(2)
+    col1, col2, col3 = st.columns(3)
 
     with col1:
 
@@ -90,19 +99,37 @@ else:
 
     with col2:
 
-        st.markdown("### 2. Конструктор портрета")
+        st.markdown("### 2. Старый конструктор")
 
         st.write(
-            "Ручной выбор формы лица, глаз, носа, "
-            "бровей, волос и других внешних признаков."
+            "Первоначальная генерация портрета "
+            "и ручная корректировка изображения."
         )
 
         if st.button(
-            "Открыть конструктор",
+            "Открыть старый конструктор",
             use_container_width=True
         ):
 
             st.session_state["page"] = "constructor"
+            st.rerun()
+
+    with col3:
+
+        st.markdown("### 3. Новый 3D-конструктор")
+
+        st.write(
+            "Интерактивная модель головы, вращение "
+            "и изменение отдельных черт лица."
+        )
+
+        if st.button(
+            "Открыть 3D-конструктор",
+            type="primary",
+            use_container_width=True
+        ):
+
+            st.session_state["page"] = "constructor_3d"
             st.rerun()
 
     st.divider()
@@ -110,7 +137,7 @@ else:
     st.header("Информация о системе")
 
     st.write("Название: Субъективный портрет")
-    st.write("Версия: 0.3")
+    st.write("Версия: 0.4")
     st.write("Назначение: демонстрационный прототип")
 
     st.caption(
